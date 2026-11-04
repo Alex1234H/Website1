@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   FileText, 
   Database, 
-  ArrowRight, 
   Sparkles, 
   CheckCircle2, 
   AlertTriangle, 
@@ -10,8 +9,9 @@ import {
   Filter, 
   Zap,
   Play,
-  Layers,
-  ArrowDownUp
+  Pause,
+  Sliders,
+  ArrowRight
 } from 'lucide-react';
 
 interface RequirementRecord {
@@ -26,24 +26,23 @@ interface RequirementRecord {
 }
 
 export const InteractiveDataLab: React.FC = () => {
-  // Animation state:
-  // 'doc' = Als zusammenhängendes Dokument dargestellt
-  // 'morphing' = Fließender Übergang (Zeilen lösen sich und morphen in Kacheln)
-  // 'grid' = Vollständig als 100 unabhängige Datenkacheln entkoppelt
-  const [morphState, setMorphState] = useState<'doc' | 'morphing' | 'grid'>('doc');
-  const [morphProgress, setMorphProgress] = useState<number>(0);
+  // Continuous Morph Ratio: 0.0 (100% Dokument) bis 1.0 (100% Datenkacheln)
+  const [morphRatio, setMorphRatio] = useState<number>(0);
+  const [isAnimating, setIsAnimating] = useState<boolean>(false);
 
-  // Interactive scenario state
+  // Interaktiver Simulations-Zustand
   const [modifiedId, setModifiedId] = useState<number | null>(null);
   const [selectedReq, setSelectedReq] = useState<RequirementRecord | null>(null);
-  const [activeFilter, setActiveFilter] = useState<'all' | 'cat3' | 'cat4' | 'cat5' | 'critical'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'cat3' | 'cat4' | 'cat5'>('all');
   const [simulatedPaperImpact, setSimulatedPaperImpact] = useState<boolean>(false);
 
-  // Generate 100 realistic requirements
+  const animFrameRef = useRef<number | null>(null);
+
+  // 100 Anforderungen
   const totalRequirements: RequirementRecord[] = Array.from({ length: 100 }, (_, i) => {
     const id = i + 1;
-    const isCustom = id > 85; // 15% custom
-    const isConfig = id > 60 && id <= 85; // 25% configured
+    const isCustom = id > 85; // 15%
+    const isConfig = id > 60 && id <= 85; // 25%
 
     let category: RequirementRecord['category'] = 'Cat 3 (COTS)';
     let risk: RequirementRecord['risk'] = 'Niedrig';
@@ -64,7 +63,7 @@ export const InteractiveDataLab: React.FC = () => {
       code: `REQ-${String(id).padStart(3, '0')}`,
       title: id === 42 
         ? 'Duale elektronische Signatur für Chargenfreigabe (21 CFR Part 11)'
-        : `Anforderung #${id}: Datenintegrität & Audit-Sicherheit`,
+        : `Systemanforderung Funktion #${id}: Spezifikation & Datenintegrität`,
       category,
       risk,
       status: 'Qualifiziert',
@@ -73,42 +72,44 @@ export const InteractiveDataLab: React.FC = () => {
     };
   });
 
-  // Smooth Morphing Trigger: Doc -> Grid
-  const triggerMorphToGrid = () => {
-    setMorphState('morphing');
+  // Easing function für seidenweiches Morphen
+  const easeInOutCubic = (t: number) => {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+
+  // Seidenweiche requestAnimationFrame Animation
+  const animateMorphTo = (target: number, durationMs: number = 1100) => {
+    if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    setIsAnimating(true);
     setSimulatedPaperImpact(false);
-    setMorphProgress(0);
 
-    const interval = setInterval(() => {
-      setMorphProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval);
-          setMorphState('grid');
-          return 100;
-        }
-        return prev + 10;
-      });
-    }, 70);
+    const startVal = morphRatio;
+    const startTime = performance.now();
+
+    const step = (now: number) => {
+      const elapsed = now - startTime;
+      const progress = Math.min(elapsed / durationMs, 1);
+      const eased = easeInOutCubic(progress);
+      const current = startVal + (target - startVal) * eased;
+
+      setMorphRatio(current);
+
+      if (progress < 1) {
+        animFrameRef.current = requestAnimationFrame(step);
+      } else {
+        setMorphRatio(target);
+        setIsAnimating(false);
+      }
+    };
+
+    animFrameRef.current = requestAnimationFrame(step);
   };
 
-  // Smooth Morphing Trigger: Grid -> Doc
-  const triggerMorphToDoc = () => {
-    setMorphState('morphing');
-    setModifiedId(null);
-    setSelectedReq(null);
-    setMorphProgress(100);
-
-    const interval = setInterval(() => {
-      setMorphProgress((prev) => {
-        if (prev <= 0) {
-          clearInterval(interval);
-          setMorphState('doc');
-          return 0;
-        }
-        return prev - 10;
-      });
-    }, 70);
-  };
+  useEffect(() => {
+    return () => {
+      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+    };
+  }, []);
 
   const handleSimulateChangeOnReq42 = () => {
     setModifiedId(42);
@@ -127,14 +128,17 @@ export const InteractiveDataLab: React.FC = () => {
     setModifiedId(42);
   };
 
-  // Filtered requirements
+  // Filterung bei hoher Morph-Ratio
   const filteredRequirements = totalRequirements.filter(req => {
+    if (morphRatio < 0.8) return true; // Bei Dokumentenansicht alle zeigen
     if (activeFilter === 'cat3') return req.category === 'Cat 3 (COTS)';
     if (activeFilter === 'cat4') return req.category === 'Cat 4 (Config)';
     if (activeFilter === 'cat5') return req.category === 'Cat 5 (Custom)';
-    if (activeFilter === 'critical') return req.risk === 'Kritisch GxP';
     return true;
   });
+
+  // Prozentanzeige
+  const percent = Math.round(morphRatio * 100);
 
   return (
     <section id="interactive-lab" className="py-16 md:py-24 bg-white border-b border-[#e8eaed] overflow-hidden">
@@ -143,321 +147,310 @@ export const InteractiveDataLab: React.FC = () => {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-10">
           <span className="text-xs font-medium uppercase tracking-wider text-[#1a73e8] bg-[#e8f0fe] px-3.5 py-1 rounded-full inline-block mb-3">
-            Fließende Morph-Animation
+            Nahtlose Morph-Animation
           </span>
           <h2 className="text-3xl sm:text-4xl font-bold text-[#202124] tracking-tight">
-            Wie aus 1 Dokument 100 Datenbausteine morphen
+            Wie aus 1 Dokument 100 Datensätze fließen
           </h2>
           <p className="mt-2 text-sm sm:text-base text-[#5f6368]">
-            Beobachte die Verwandlung: Die Textzeilen lösen sich fließend aus der starren Dokumentenhülle und formieren sich zu einem lebendigen, flexiblen Daten-Grid.
+            Kein abrupter Schnitt: Beobachte den kontinuierlichen Übergang oder ziehe den Slider, um Bild für Bild zu sehen, wie sich starre Tabellenzeilen in autonome ALM-Datenblöcke verwandeln.
           </p>
         </div>
 
-        {/* Morph Control Pill Bar */}
-        <div className="max-w-md mx-auto mb-8 bg-[#f1f3f4] p-1.5 rounded-full flex items-center justify-between shadow-inner">
-          <button
-            onClick={triggerMorphToDoc}
-            disabled={morphState === 'doc' || morphState === 'morphing'}
-            className={`flex-1 py-2 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center justify-center space-x-1.5 ${
-              morphState === 'doc' 
-                ? 'bg-white text-[#d93025] shadow-sm font-bold' 
-                : 'text-[#5f6368] hover:text-[#202124]'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            <span>1 Dokument</span>
-          </button>
+        {/* Master Morphing Scrubber & Controller */}
+        <div className="max-w-2xl mx-auto mb-8 bg-[#f8f9fa] border border-[#dadce0] p-4 rounded-2xl shadow-google">
           
-          <button
-            onClick={triggerMorphToGrid}
-            disabled={morphState === 'grid' || morphState === 'morphing'}
-            className={`flex-1 py-2 rounded-full text-xs sm:text-sm font-medium transition-all flex items-center justify-center space-x-1.5 ${
-              morphState === 'grid' 
-                ? 'bg-[#1a73e8] text-white shadow-sm font-bold' 
-                : 'text-[#5f6368] hover:text-[#202124]'
-            }`}
-          >
-            <Database className="w-4 h-4" />
-            <span>100 Datensätze</span>
-          </button>
-        </div>
+          <div className="flex items-center justify-between text-xs font-semibold mb-2">
+            <button
+              onClick={() => animateMorphTo(0)}
+              className={`flex items-center space-x-1.5 transition-colors ${
+                morphRatio < 0.2 ? 'text-[#d93025] font-bold' : 'text-[#5f6368] hover:text-[#202124]'
+              }`}
+            >
+              <FileText className="w-4 h-4" />
+              <span>1 Dokument (0%)</span>
+            </button>
 
-        {/* ================= THE MORPHING STAGE ================= */}
-        <div className="bg-[#f8f9fa] rounded-3xl border border-[#dadce0] shadow-google p-6 sm:p-8 relative min-h-[520px] transition-all duration-700">
-          
-          {/* Top Status & Controls */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-[#dadce0] gap-3 mb-6">
+            <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-white border border-[#dadce0] text-[#1a73e8]">
+              {percent === 0 && 'Status: Reines Dokument'}
+              {percent > 0 && percent < 100 && `Morphen: ${percent}% entkoppelt`}
+              {percent === 100 && 'Status: 100 Autonome Datensätze'}
+            </span>
+
+            <button
+              onClick={() => animateMorphTo(1)}
+              className={`flex items-center space-x-1.5 transition-colors ${
+                morphRatio > 0.8 ? 'text-[#1a73e8] font-bold' : 'text-[#5f6368] hover:text-[#202124]'
+              }`}
+            >
+              <Database className="w-4 h-4" />
+              <span>100 Datensätze (100%)</span>
+            </button>
+          </div>
+
+          {/* Continuous Interactive Slider */}
+          <div className="flex items-center space-x-3 my-2">
+            <input
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value={morphRatio}
+              onChange={(e) => {
+                if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+                setMorphRatio(parseFloat(e.target.value));
+              }}
+              className="w-full h-2 bg-[#e8eaed] rounded-lg appearance-none cursor-pointer accent-[#1a73e8]"
+            />
+          </div>
+
+          {/* Quick Action Buttons */}
+          <div className="flex items-center justify-between pt-2 border-t border-[#f1f3f4] text-xs">
+            <span className="text-[#80868b] text-[11px]">
+              Tipp: Nutze den Regler zum manuellen Morphen
+            </span>
             <div className="flex items-center space-x-2">
-              <span className={`w-2.5 h-2.5 rounded-full ${
-                morphState === 'morphing' ? 'bg-[#f9ab00] animate-ping' :
-                morphState === 'grid' ? 'bg-[#1e8e3e] animate-pulse' : 'bg-[#d93025]'
-              }`} />
-              <h3 className="text-sm sm:text-base font-bold text-[#202124]">
-                {morphState === 'doc' && 'Ausgangslage: Starres 85-Seiten URS-Dokument'}
-                {morphState === 'morphing' && `Morphen im Gange... ${morphProgress}% entkoppelt`}
-                {morphState === 'grid' && 'Zielzustand: 100 entkoppelte, lebendige ALM-Datensätze'}
-              </h3>
-            </div>
-
-            <div className="flex items-center space-x-2 w-full sm:w-auto justify-end">
-              {morphState === 'doc' ? (
-                <button
-                  onClick={triggerMorphToGrid}
-                  className="bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-medium px-4 py-2 rounded-full shadow-sm transition-all flex items-center space-x-1.5"
-                >
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Jetzt fließend morphen</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              ) : (
-                <button
-                  onClick={triggerMorphToDoc}
-                  disabled={morphState === 'morphing'}
-                  className="border border-[#dadce0] hover:bg-white text-[#5f6368] text-xs font-medium px-4 py-2 rounded-full transition-all flex items-center space-x-1.5"
-                >
-                  <ArrowDownUp className="w-3.5 h-3.5" />
-                  <span>Zurück ins Dokument morphen</span>
-                </button>
-              )}
+              <button
+                onClick={() => animateMorphTo(morphRatio > 0.5 ? 0 : 1)}
+                disabled={isAnimating}
+                className="bg-[#1a73e8] hover:bg-[#1557b0] text-white text-xs font-medium px-4 py-1.5 rounded-full shadow-sm transition-all flex items-center space-x-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{morphRatio > 0.5 ? 'Sanft zurückmorphen' : 'Sanft vorwärtsmorphen'}</span>
+              </button>
             </div>
           </div>
 
-          {/* ================= THE MORPHING CANVAS ================= */}
-          <div className="relative py-2">
-            
-            {/* 1. DOCUMENT VIEW CONTAINER (Visible during 'doc' or 'morphing') */}
-            <div className={`transition-all duration-700 ease-in-out ${
-              morphState === 'doc' 
-                ? 'opacity-100 scale-100 max-w-xl mx-auto' 
-                : morphState === 'morphing'
-                  ? 'opacity-80 scale-105 max-w-4xl mx-auto'
-                  : 'hidden'
-            }`}>
-              
-              {/* Document Paper Shell */}
-              <div className="bg-white rounded-2xl border-2 border-dashed border-[#dadce0] p-5 sm:p-6 shadow-sm">
-                
-                {/* Paper Header */}
-                <div className="flex items-center justify-between pb-3 border-b border-[#f1f3f4] mb-3">
-                  <div className="flex items-center space-x-2">
-                    <FileText className="w-5 h-5 text-[#d93025]" />
-                    <span className="text-xs font-bold text-[#202124]">URS_Spezifikation_Gesamtsystem.docx</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-[#d93025] font-bold bg-[#fce8e6] px-2 py-0.5 rounded">
-                    100 Anforderungen gebunden
-                  </span>
-                </div>
+        </div>
 
-                {/* Simulated Text Rows transitioning into cells */}
-                <div className="space-y-1.5 max-h-64 overflow-hidden relative">
-                  
-                  {/* Subtle fade overlay at bottom */}
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white to-transparent pointer-events-none z-10" />
-
-                  {totalRequirements.slice(0, 16).map((req, idx) => {
-                    const isReq42 = req.id === 42;
-                    return (
-                      <div
-                        key={req.id}
-                        style={{
-                          transform: morphState === 'morphing' 
-                            ? `translateX(${(idx % 2 === 0 ? 1 : -1) * (morphProgress * 0.4)}px) scale(${1 - morphProgress * 0.002})` 
-                            : 'none',
-                          transition: 'all 500ms ease-out'
-                        }}
-                        className={`p-2 rounded-lg text-xs font-mono flex items-center justify-between border transition-all ${
-                          isReq42 && simulatedPaperImpact
-                            ? 'bg-[#fce8e6] border-[#d93025] text-[#c5221f] font-bold'
-                            : 'bg-[#f8f9fa] border-[#e8eaed] text-[#5f6368]'
-                        }`}
-                      >
-                        <div className="flex items-center space-x-2 truncate">
-                          <span className="font-bold text-[#3c4043]">{req.code}</span>
-                          <span className="truncate max-w-[280px]">{req.title}</span>
-                        </div>
-                        <span className="text-[10px] text-[#80868b] flex-shrink-0">
-                          {isReq42 && simulatedPaperImpact ? '⚠️ Änderung blockiert alle!' : 'Zeile fest im Dokument'}
-                        </span>
-                      </div>
-                    );
-                  })}
-                  
-                  <div className="text-center text-[#80868b] text-[11px] py-1">
-                    ...weitere 84 Anforderungen fest in der Dokumententabelle...
-                  </div>
-                </div>
-
-                {/* Simulation trigger inside paper mode */}
-                {morphState === 'doc' && (
-                  <div className="mt-4 pt-4 border-t border-[#f1f3f4] text-center">
-                    {!simulatedPaperImpact ? (
-                      <button
-                        onClick={handleSimulatePaperChange}
-                        className="bg-[#fce8e6] hover:bg-[#fad2cf] text-[#d93025] text-xs font-medium px-4 py-2 rounded-full border border-[#fce8e6] transition-all inline-flex items-center space-x-1.5"
-                      >
-                        <Zap className="w-3.5 h-3.5" />
-                        <span>Szenario im Dokument: Anforderung #042 ändern</span>
-                      </button>
-                    ) : (
-                      <div className="p-3 rounded-xl bg-[#fce8e6] text-xs text-[#c5221f] text-left space-y-1 animate-fadeIn">
-                        <div className="font-bold">⚠️ Der Dokumenten-Lock:</div>
-                        <div>Weil alles in <em>einem</em> Dokument steht, müssen für 1 geänderten Satz alle 85 Seiten auf v2.0 neu freigegeben werden (4–6 Wochen Verzögerung).</div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-              </div>
+        {/* ================= THE SEAMLESS MORPHING STAGE ================= */}
+        <div className="bg-[#f8f9fa] rounded-3xl border border-[#dadce0] shadow-google p-6 sm:p-8 relative min-h-[540px] transition-all">
+          
+          {/* Header Info Banner that interpolates */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between pb-4 border-b border-[#dadce0] gap-3 mb-6">
+            <div className="flex items-center space-x-2">
+              <span 
+                className="w-2.5 h-2.5 rounded-full transition-colors duration-300"
+                style={{
+                  backgroundColor: morphRatio > 0.7 ? '#1e8e3e' : morphRatio > 0.3 ? '#f9ab00' : '#d93025'
+                }}
+              />
+              <h3 className="text-sm sm:text-base font-bold text-[#202124]">
+                {morphRatio < 0.3 && 'Eingesperrt in 1 Dokument: Textzeilen teilen sich ein Dokumenten-Schicksal'}
+                {morphRatio >= 0.3 && morphRatio <= 0.7 && 'Zeilen lösen sich stufenlos aus der Hülle und werden zu Kacheln...'}
+                {morphRatio > 0.7 && 'Entkoppelt im ALM: Jede Anforderung hat einen eigenen Lebenszyklus'}
+              </h3>
             </div>
 
-            {/* 2. THE MORPHED DATA GRID (Visible during 'grid') */}
-            <div className={`transition-all duration-700 ease-in-out ${
-              morphState === 'grid' 
-                ? 'opacity-100 scale-100 block' 
-                : 'hidden'
-            }`}>
-              
-              {/* Category Filter Pills */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-                <div className="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span className="text-[#5f6368] font-medium mr-1 flex items-center space-x-1">
-                    <Filter className="w-3 h-3" />
-                    <span>Filter:</span>
-                  </span>
-                  
+            {/* In Grid Mode: Filter Pills */}
+            {morphRatio > 0.7 && (
+              <div className="flex flex-wrap items-center gap-1.5 text-xs animate-fadeIn">
+                <button
+                  onClick={() => setActiveFilter('all')}
+                  className={`px-3 py-1 rounded-full font-medium transition-all ${
+                    activeFilter === 'all' ? 'bg-[#202124] text-white' : 'bg-white text-[#5f6368] border border-[#dadce0]'
+                  }`}
+                >
+                  Alle (100)
+                </button>
+                <button
+                  onClick={() => setActiveFilter('cat3')}
+                  className={`px-3 py-1 rounded-full font-medium transition-all ${
+                    activeFilter === 'cat3' ? 'bg-[#1a73e8] text-white' : 'bg-white text-[#1a73e8] border border-[#1a73e8]/30'
+                  }`}
+                >
+                  Cat 3 (60)
+                </button>
+                <button
+                  onClick={() => setActiveFilter('cat4')}
+                  className={`px-3 py-1 rounded-full font-medium transition-all ${
+                    activeFilter === 'cat4' ? 'bg-[#f9ab00] text-white' : 'bg-white text-[#b06000] border border-[#f9ab00]/30'
+                  }`}
+                >
+                  Cat 4 (25)
+                </button>
+                <button
+                  onClick={() => setActiveFilter('cat5')}
+                  className={`px-3 py-1 rounded-full font-medium transition-all ${
+                    activeFilter === 'cat5' ? 'bg-[#d93025] text-white' : 'bg-white text-[#d93025] border border-[#d93025]/30'
+                  }`}
+                >
+                  Cat 5 (15)
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Morphing Document Envelope */}
+          <div 
+            style={{
+              maxWidth: `${600 + morphRatio * 440}px`,
+              margin: '0 auto',
+              transition: 'max-width 300ms ease-out'
+            }}
+            className="bg-white rounded-2xl border border-[#dadce0] p-4 sm:p-6 shadow-sm transition-all"
+          >
+            {/* Header that fades out as it morphs into data */}
+            <div 
+              style={{
+                opacity: Math.max(0, 1 - morphRatio * 1.5),
+                height: `${Math.max(0, (1 - morphRatio) * 44)}px`,
+                overflow: 'hidden',
+                transition: 'opacity 200ms ease-out'
+              }}
+              className="flex items-center justify-between pb-3 border-b border-[#f1f3f4] mb-3 text-xs"
+            >
+              <div className="flex items-center space-x-2">
+                <FileText className="w-4 h-4 text-[#d93025]" />
+                <span className="font-bold text-[#202124]">URS_Spezifikation_Gesamtsystem.docx</span>
+              </div>
+              <span className="text-[10px] font-mono text-[#d93025] font-bold bg-[#fce8e6] px-2 py-0.5 rounded">
+                85 Seiten • Gebunden
+              </span>
+            </div>
+
+            {/* THE UNIFIED CONTINUOUS ELEMENT CONTAINER */}
+            <div 
+              style={{
+                display: 'grid',
+                // Interpoliert fließend zwischen 1 Spalte (Zeilen) und 10/20 Spalten (Kacheln)
+                gridTemplateColumns: morphRatio < 0.35 
+                  ? 'repeat(1, minmax(0, 1fr))' 
+                  : morphRatio < 0.7 
+                    ? 'repeat(5, minmax(0, 1fr))' 
+                    : 'repeat(10, minmax(0, 1fr))',
+                gap: `${4 + morphRatio * 3}px`,
+                maxHeight: morphRatio < 0.4 ? '260px' : '220px',
+                overflowY: 'auto',
+                transition: 'all 400ms ease-out'
+              }}
+              className="p-1"
+            >
+              {filteredRequirements.map((req) => {
+                const isReq42 = req.id === 42;
+                const isModified = isReq42 && modifiedId === 42;
+                const isSelected = selectedReq?.id === req.id;
+
+                // Stufenlose Farb- und Layout-Interpolation
+                return (
                   <button
-                    onClick={() => setActiveFilter('all')}
-                    className={`px-3 py-1 rounded-full font-medium transition-all ${
-                      activeFilter === 'all' 
-                        ? 'bg-[#202124] text-white' 
-                        : 'bg-white text-[#5f6368] border border-[#dadce0]'
+                    key={req.id}
+                    onClick={() => {
+                      if (morphRatio > 0.4) setSelectedReq(req);
+                    }}
+                    style={{
+                      height: `${32 + morphRatio * 6}px`,
+                      borderRadius: `${6 + morphRatio * 4}px`,
+                      transition: 'all 300ms ease-out'
+                    }}
+                    className={`text-[10px] font-mono font-bold flex items-center border transition-all ${
+                      morphRatio < 0.35
+                        ? isReq42 && simulatedPaperImpact
+                          ? 'bg-[#fce8e6] border-[#d93025] text-[#c5221f] px-3 justify-between'
+                          : 'bg-[#f8f9fa] border-[#e8eaed] text-[#5f6368] px-3 justify-between hover:bg-white'
+                        : isModified
+                          ? 'bg-[#e6f4ea] border-[#1e8e3e] text-[#137333] ring-2 ring-[#1e8e3e] scale-105 z-10 justify-center'
+                          : isSelected
+                            ? 'bg-[#e8f0fe] border-[#1a73e8] text-[#1a73e8] ring-2 ring-[#1a73e8] justify-center'
+                            : req.category === 'Cat 5 (Custom)'
+                              ? 'bg-[#fce8e6]/80 border-[#d93025]/40 text-[#c5221f] justify-center hover:border-[#d93025]'
+                              : req.category === 'Cat 4 (Config)'
+                                ? 'bg-[#fef7e0]/80 border-[#f9ab00]/40 text-[#b06000] justify-center hover:border-[#f9ab00]'
+                                : 'bg-[#f8f9fa] border-[#dadce0] text-[#5f6368] justify-center hover:border-[#1a73e8] hover:text-[#1a73e8]'
                     }`}
                   >
-                    Alle (100)
+                    {/* Im Zeilenmodus (Document) */}
+                    {morphRatio < 0.35 ? (
+                      <>
+                        <div className="flex items-center space-x-2 truncate">
+                          <span className="text-[#202124]">{req.code}</span>
+                          <span className="truncate max-w-[280px] font-sans text-xs">{req.title}</span>
+                        </div>
+                        <span className="text-[10px] text-[#80868b] flex-shrink-0">
+                          {isReq42 && simulatedPaperImpact ? '⚠️ Änderung blockiert alle!' : 'Fest im Dokument'}
+                        </span>
+                      </>
+                    ) : (
+                      /* Im Kachelmodus (Data Nodes) */
+                      <span>{String(req.id).padStart(3, '0')}</span>
+                    )}
                   </button>
+                );
+              })}
+            </div>
+
+            {/* Paper-Mode Simulation Button (only when near 0) */}
+            {morphRatio < 0.25 && (
+              <div className="mt-4 pt-3 border-t border-[#f1f3f4] text-center animate-fadeIn">
+                {!simulatedPaperImpact ? (
+                  <button
+                    onClick={handleSimulatePaperChange}
+                    className="bg-[#fce8e6] hover:bg-[#fad2cf] text-[#d93025] text-xs font-medium px-4 py-2 rounded-full border border-[#fce8e6] transition-all inline-flex items-center space-x-1.5"
+                  >
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>Szenario im Dokument: Anforderung #042 ändern</span>
+                  </button>
+                ) : (
+                  <div className="p-3 rounded-xl bg-[#fce8e6] text-xs text-[#c5221f] text-left space-y-1">
+                    <div className="font-bold flex items-center space-x-1.5">
+                      <AlertTriangle className="w-4 h-4" />
+                      <span>Der Dokumenten-Lockdown:</span>
+                    </div>
+                    <div>Alle 100 Anforderungen in diesem Dokument müssen wegen REQ-042 erneut durch Review und Zirkulation. 4–6 Wochen Verzögerung!</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Data-Mode Inspector & Change Button (only when near 1) */}
+            {morphRatio > 0.75 && (
+              <div className="mt-4 pt-3 border-t border-[#f1f3f4] animate-fadeIn">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">
+                  <div className="text-xs text-[#5f6368]">
+                    {selectedReq ? (
+                      <span>Inspektion: <strong>{selectedReq.code}</strong> — {selectedReq.title}</span>
+                    ) : (
+                      <span>Klicke auf eine Kachel (z. B. <strong>042</strong>), um den autonomen Datensatz zu prüfen.</span>
+                    )}
+                  </div>
 
                   <button
-                    onClick={() => setActiveFilter('cat3')}
-                    className={`px-3 py-1 rounded-full font-medium transition-all ${
-                      activeFilter === 'cat3' 
-                        ? 'bg-[#1a73e8] text-white' 
-                        : 'bg-white text-[#1a73e8] border border-[#1a73e8]/30'
+                    onClick={handleSimulateChangeOnReq42}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center space-x-1.5 shadow-sm ${
+                      modifiedId === 42 
+                        ? 'bg-[#e6f4ea] text-[#137333] border border-[#1e8e3e]' 
+                        : 'bg-[#1a73e8] hover:bg-[#1557b0] text-white'
                     }`}
                   >
-                    GAMP Cat 3 COTS (60)
-                  </button>
-
-                  <button
-                    onClick={() => setActiveFilter('cat4')}
-                    className={`px-3 py-1 rounded-full font-medium transition-all ${
-                      activeFilter === 'cat4' 
-                        ? 'bg-[#f9ab00] text-white' 
-                        : 'bg-white text-[#b06000] border border-[#f9ab00]/30'
-                    }`}
-                  >
-                    GAMP Cat 4 Config (25)
-                  </button>
-
-                  <button
-                    onClick={() => setActiveFilter('cat5')}
-                    className={`px-3 py-1 rounded-full font-medium transition-all ${
-                      activeFilter === 'cat5' 
-                        ? 'bg-[#d93025] text-white' 
-                        : 'bg-white text-[#d93025] border border-[#d93025]/30'
-                    }`}
-                  >
-                    GAMP Cat 5 Custom (15)
+                    <Zap className="w-3.5 h-3.5" />
+                    <span>{modifiedId === 42 ? 'REQ-042 isoliert aktualisiert!' : 'Simuliere: Ändere REQ-042'}</span>
                   </button>
                 </div>
 
-                {/* Change Action Button in Grid */}
-                <button
-                  onClick={handleSimulateChangeOnReq42}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all flex items-center space-x-1.5 shadow-sm ${
-                    modifiedId === 42 
-                      ? 'bg-[#e6f4ea] text-[#137333] border border-[#1e8e3e]' 
-                      : 'bg-[#1a73e8] hover:bg-[#1557b0] text-white'
-                  }`}
-                >
-                  <Zap className="w-3.5 h-3.5" />
-                  <span>{modifiedId === 42 ? 'REQ-042 isoliert aktualisiert!' : 'Simuliere: Ändere REQ-042'}</span>
-                </button>
-              </div>
-
-              {/* 100 Fließend gemorphte Kacheln */}
-              <div className="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-20 gap-1.5 p-3.5 rounded-2xl bg-white border border-[#dadce0] max-h-56 overflow-y-auto mb-4">
-                {filteredRequirements.map((req, i) => {
-                  const isReq42 = req.id === 42;
-                  const isModified = isReq42 && modifiedId === 42;
-                  const isSelected = selectedReq?.id === req.id;
-
-                  return (
-                    <button
-                      key={req.id}
-                      onClick={() => setSelectedReq(req)}
-                      style={{
-                        animationDelay: `${(i % 20) * 20}ms`
-                      }}
-                      className={`h-9 rounded-lg text-[10px] font-mono font-bold flex flex-col items-center justify-center transition-all duration-300 transform border ${
-                        isModified
-                          ? 'bg-[#e6f4ea] border-[#1e8e3e] text-[#137333] ring-2 ring-[#1e8e3e] scale-110 z-10 animate-bounce'
-                          : isSelected
-                            ? 'bg-[#e8f0fe] border-[#1a73e8] text-[#1a73e8] ring-2 ring-[#1a73e8]'
-                            : req.category === 'Cat 5 (Custom)'
-                              ? 'bg-[#fce8e6]/60 border-[#d93025]/30 text-[#c5221f] hover:border-[#d93025]'
-                              : req.category === 'Cat 4 (Config)'
-                                ? 'bg-[#fef7e0]/60 border-[#f9ab00]/30 text-[#b06000] hover:border-[#f9ab00]'
-                                : 'bg-[#f8f9fa] border-[#e8eaed] text-[#5f6368] hover:border-[#1a73e8] hover:text-[#1a73e8]'
-                      }`}
-                    >
-                      <span>{String(req.id).padStart(3, '0')}</span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* Inspector Card */}
-              {selectedReq ? (
-                <div className="p-4 rounded-xl bg-white border border-[#dadce0] shadow-sm mb-4">
-                  <div className="flex items-center justify-between pb-2 border-b border-[#f1f3f4] mb-2">
-                    <div className="flex items-center space-x-2">
-                      <span className="text-xs font-mono font-bold text-[#1a73e8] bg-[#e8f0fe] px-2 py-0.5 rounded">
-                        {selectedReq.code}
-                      </span>
-                      <span className="text-xs font-bold text-[#202124]">{selectedReq.title}</span>
-                    </div>
-                    <span className="text-[11px] font-mono font-bold text-[#137333]">
-                      {selectedReq.id === 42 && modifiedId === 42 ? 'Version 2.0 (Autonom freigegeben)' : selectedReq.status}
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                {selectedReq && (
+                  <div className="p-3 rounded-xl bg-[#f8f9fa] border border-[#f1f3f4] grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                     <div>GAMP: <strong>{selectedReq.category}</strong></div>
                     <div>Risiko: <strong>{selectedReq.risk}</strong></div>
                     <div>Testnachweis: <strong>{selectedReq.testCoverage}</strong></div>
-                    <div>Version: <strong>{selectedReq.id === 42 && modifiedId === 42 ? 'v2.0' : 'v1.0'}</strong></div>
+                    <div>Status: <strong className="text-[#137333]">{selectedReq.id === 42 && modifiedId === 42 ? 'v2.0 (Isoliert)' : selectedReq.status}</strong></div>
                   </div>
-                </div>
-              ) : (
-                <div className="text-center py-2 text-xs text-[#80868b] mb-4">
-                  Klicke auf eine Kachel (z. B. <strong>042</strong>), um die Metadaten des gemorphten Datensatzes zu inspizieren.
-                </div>
-              )}
-
-              {/* The Core Benefit Callout */}
-              <div className="p-3.5 rounded-xl bg-[#e6f4ea]/60 border border-[#e6f4ea] text-xs text-[#137333] flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#1e8e3e]" />
-                  <span>
-                    <strong>Der Morphing-Effekt in der Praxis:</strong> Die 100 Zeilen leben jetzt als eigenständige Objekte im ALM. Bei Änderung von REQ-042 bleibt der Rest unberührt.
-                  </span>
-                </div>
-                <span className="font-mono text-[11px] font-bold text-[#1e8e3e] bg-white px-2.5 py-1 rounded-lg border border-[#e6f4ea] flex-shrink-0 ml-2">
-                  0 Seiten Papier • 1.2s Sync
-                </span>
+                )}
               </div>
+            )}
 
+          </div>
+
+          {/* Bottom Educational Callout */}
+          <div className="mt-6 pt-4 border-t border-[#dadce0] flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-[#5f6368] gap-2">
+            <div className="flex items-center space-x-2">
+              <CheckCircle2 className="w-4 h-4 text-[#1e8e3e] flex-shrink-0" />
+              <span>
+                <strong>Erkenntnis nach GAMP® 5 2nd Edition:</strong> Wenn Dokumente in autonome Datensätze zerlegt werden, wird Validierung modular, agil und audit-sicher.
+              </span>
             </div>
-
+            <span className="font-mono text-[11px] text-[#1a73e8] font-bold">
+              Delta-Release: Nur geänderte Entitäten testen
+            </span>
           </div>
 
         </div>
