@@ -20,6 +20,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeSection, onNavigate }) => 
   }, []);
 
   const navLinks: { id: SectionId; label: string }[] = [
+    { id: 'lab', label: 'Interactive Lab' },
     { id: 'comparison', label: 'Paper vs Data' },
     { id: 'pillars', label: '4 Pillars' },
     { id: 'roadmap', label: 'Roadmap' },

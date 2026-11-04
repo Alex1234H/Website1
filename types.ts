@@ -1,5 +1,6 @@
 export type SectionId = 
   | 'hero'
+  | 'lab'
   | 'comparison'
   | 'pillars'
   | 'roadmap'

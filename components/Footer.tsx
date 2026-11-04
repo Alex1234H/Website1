@@ -27,6 +27,9 @@ export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
 
           {/* Links */}
           <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-[#5f6368]">
+            <button onClick={() => onNavigate('lab')} className="hover:text-[#1a73e8] transition-colors">
+              Interactive Lab
+            </button>
             <button onClick={() => onNavigate('comparison')} className="hover:text-[#1a73e8] transition-colors">
               Paper vs Data
             </button>

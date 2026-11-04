@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { SectionId } from './types';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
+import { InteractiveDataLab } from './components/InteractiveDataLab';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
 import { TransformationPillars } from './components/TransformationPillars';
 import { ChangeRoadmap } from './components/ChangeRoadmap';
@@ -36,6 +37,7 @@ export const App: React.FC = () => {
   useEffect(() => {
     const sections: SectionId[] = [
       'hero',
+      'lab',
       'comparison',
       'pillars',
       'roadmap',
@@ -80,6 +82,11 @@ export const App: React.FC = () => {
           <Hero 
             onNavigate={handleNavigate} 
           />
+        </div>
+
+        {/* Gamified Paper-to-Data Transformation Lab */}
+        <div id="lab">
+          <InteractiveDataLab />
         </div>
 
         {/* 1. Paper vs Data Comparison */}

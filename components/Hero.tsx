@@ -44,17 +44,17 @@ export const Hero: React.FC<HeroProps> = ({ onNavigate }) => {
           {/* Action CTAs */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
             <button
-              onClick={() => onNavigate('roadmap')}
+              onClick={() => onNavigate('lab')}
               className="w-full sm:w-auto bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium px-7 py-3 rounded-full shadow-sm hover:shadow transition-all flex items-center justify-center space-x-2 text-sm"
             >
-              <span>Explore 4-Phase Roadmap</span>
+              <span>Try Paper-to-Data Lab</span>
               <ArrowRight className="w-4 h-4" />
             </button>
             <button
-              onClick={() => onNavigate('comparison')}
+              onClick={() => onNavigate('roadmap')}
               className="w-full sm:w-auto bg-white hover:bg-[#f8f9fa] text-[#1a73e8] border border-[#dadce0] hover:border-[#bdc1c6] font-medium px-6 py-3 rounded-full transition-all text-sm"
             >
-              Compare Paper vs Data
+              Explore 4-Phase Roadmap
             </button>
           </div>
         </div>
