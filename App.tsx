@@ -3,13 +3,9 @@ import { SectionId } from './types';
 import { Navbar } from './components/Navbar';
 import { Hero } from './components/Hero';
 import { ComparisonMatrix } from './components/ComparisonMatrix';
-import { StakeholderViews } from './components/StakeholderViews';
 import { TransformationPillars } from './components/TransformationPillars';
 import { ChangeRoadmap } from './components/ChangeRoadmap';
-import { MaturityAssessment } from './components/MaturityAssessment';
-import { RoiCalculator } from './components/RoiCalculator';
 import { RegulatoryEvidence } from './components/RegulatoryEvidence';
-import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 
 export const App: React.FC = () => {
@@ -25,7 +21,7 @@ export const App: React.FC = () => {
 
     const element = document.getElementById(sectionId);
     if (element) {
-      const navOffset = 80;
+      const navOffset = 70;
       const elementPosition = element.getBoundingClientRect().top;
       const offsetPosition = elementPosition + window.pageYOffset - navOffset;
 
@@ -36,28 +32,20 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleOpenAssessment = () => {
-    handleNavigate('assessment');
-  };
-
-  // Observe scroll position to highlight active section in navbar
+  // Scroll spy to update active nav state
   useEffect(() => {
     const sections: SectionId[] = [
       'hero',
       'comparison',
-      'stakeholders',
       'pillars',
       'roadmap',
-      'assessment',
-      'roi',
-      'myths',
-      'contact'
+      'myths'
     ];
 
     const handleScroll = () => {
-      const scrollPosition = window.scrollY + 120;
+      const scrollPosition = window.scrollY + 100;
       for (const section of sections) {
-        if (section === 'hero' && window.scrollY < 300) {
+        if (section === 'hero' && window.scrollY < 200) {
           setActiveSection('hero');
           break;
         }
@@ -78,13 +66,12 @@ export const App: React.FC = () => {
   }, []);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-emerald-500 selection:text-slate-950">
+    <div className="min-h-screen bg-white text-[#202124] flex flex-col font-sans selection:bg-[#e8f0fe] selection:text-[#1a73e8]">
       
-      {/* Top Sticky Navigation */}
+      {/* Google-Style Clean Navbar */}
       <Navbar 
         activeSection={activeSection} 
         onNavigate={handleNavigate}
-        onOpenAssessment={handleOpenAssessment}
       />
 
       <main className="flex-grow">
@@ -92,40 +79,23 @@ export const App: React.FC = () => {
         <div id="hero">
           <Hero 
             onNavigate={handleNavigate} 
-            onOpenAssessment={handleOpenAssessment}
           />
         </div>
 
-        {/* 1. Comparison Matrix: Paper CSV vs Data CSA */}
+        {/* 1. Paper vs Data Comparison */}
         <ComparisonMatrix />
 
-        {/* 2. Stakeholder Dynamics & Overcoming Resistance */}
-        <StakeholderViews />
-
-        {/* 3. The 4 Transformation Pillars */}
+        {/* 2. The 4 Transformation Pillars */}
         <TransformationPillars />
 
-        {/* 4. The 4-Phase ADKAR Change Roadmap */}
+        {/* 3. Phased Change Roadmap */}
         <ChangeRoadmap />
 
-        {/* 5. Interactive Validation Maturity Diagnostic */}
-        <MaturityAssessment 
-          onContactClick={() => handleNavigate('contact')}
-        />
-
-        {/* 6. Business Case & ROI Simulator */}
-        <RoiCalculator 
-          onContactClick={() => handleNavigate('contact')}
-        />
-
-        {/* 7. Regulatory Evidence & Mythbusters */}
+        {/* 4. Regulatory Evidence & Mythbusters */}
         <RegulatoryEvidence />
-
-        {/* 8. Advisory Services & Contact Form */}
-        <ContactSection />
       </main>
 
-      {/* Footer */}
+      {/* Google-Style Clean Footer */}
       <Footer onNavigate={handleNavigate} />
 
     </div>

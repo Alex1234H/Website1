@@ -1,5 +1,4 @@
 import React from 'react';
-import { ShieldCheck, Heart, ExternalLink } from 'lucide-react';
 import { SectionId } from '../types';
 
 interface FooterProps {
@@ -8,107 +7,48 @@ interface FooterProps {
 
 export const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
   return (
-    <footer className="bg-slate-950 text-slate-400 border-t border-slate-800 py-12 text-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
+    <footer className="bg-white border-t border-[#e8eaed] py-10 text-xs text-[#5f6368]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-[#f1f3f4]">
           
-          {/* Brand & Mission */}
-          <div className="md:col-span-2 space-y-4">
-            <div className="flex items-center space-x-3">
-              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
-              </div>
-              <span className="text-white font-extrabold text-base tracking-tight">
-                VALI<span className="text-emerald-400">:</span>DATA
-              </span>
+          {/* Logo */}
+          <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#4285F4]"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#EA4335]"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#FBBC05]"></span>
+              <span className="w-2.5 h-2.5 rounded-full bg-[#34A853]"></span>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
-              Empowering Life Sciences organizations to transition from traditional paper-driven CSV to continuous, data-driven Computer Software Assurance (CSA) aligned with GAMP® 5 Second Edition.
-            </p>
-            <div className="text-xs text-slate-500 font-mono">
-              Aligned with: ISPE GAMP® 5 2nd Ed • FDA CSA • 21 CFR Part 11 • EU Annex 11
-            </div>
+            <span className="text-sm font-bold text-[#202124]">
+              VALI<span className="text-[#1a73e8]">:</span>DATA
+            </span>
+            <span className="text-[11px] text-[#80868b]">| Continuous GAMP® 5 Validation</span>
           </div>
 
-          {/* Core Framework Links */}
-          <div>
-            <h4 className="text-xs uppercase font-bold text-white tracking-wider mb-3">
-              Framework & Tools
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <button onClick={() => onNavigate('comparison')} className="hover:text-emerald-400 transition-colors">
-                  Paper CSV vs Data CSA
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('stakeholders')} className="hover:text-emerald-400 transition-colors">
-                  Stakeholder Alignment
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('pillars')} className="hover:text-emerald-400 transition-colors">
-                  The 4 Transformation Pillars
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('roadmap')} className="hover:text-emerald-400 transition-colors">
-                  ADKAR Change Roadmap
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('assessment')} className="hover:text-emerald-400 transition-colors">
-                  Validation Maturity Diagnostic
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('roi')} className="hover:text-emerald-400 transition-colors">
-                  ROI & Hours Saved Calculator
-                </button>
-              </li>
-            </ul>
-          </div>
-
-          {/* Advisory & Standards */}
-          <div>
-            <h4 className="text-xs uppercase font-bold text-white tracking-wider mb-3">
-              Change Advisory
-            </h4>
-            <ul className="space-y-2 text-xs">
-              <li>
-                <button onClick={() => onNavigate('contact')} className="hover:text-emerald-400 transition-colors">
-                  Executive Briefing (2 Hours)
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('contact')} className="hover:text-emerald-400 transition-colors">
-                  CSV-to-CSA Transformation
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('contact')} className="hover:text-emerald-400 transition-colors">
-                  SOP & Policy Modernization
-                </button>
-              </li>
-              <li>
-                <button onClick={() => onNavigate('myths')} className="hover:text-emerald-400 transition-colors">
-                  Regulatory Evidence & Myths
-                </button>
-              </li>
-            </ul>
+          {/* Links */}
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-[#5f6368]">
+            <button onClick={() => onNavigate('comparison')} className="hover:text-[#1a73e8] transition-colors">
+              Paper vs Data
+            </button>
+            <button onClick={() => onNavigate('pillars')} className="hover:text-[#1a73e8] transition-colors">
+              4 Pillars
+            </button>
+            <button onClick={() => onNavigate('roadmap')} className="hover:text-[#1a73e8] transition-colors">
+              4-Phase Roadmap
+            </button>
+            <button onClick={() => onNavigate('myths')} className="hover:text-[#1a73e8] transition-colors">
+              Regulatory Proof
+            </button>
           </div>
 
         </div>
 
-        {/* Legal Disclaimer */}
-        <div className="pt-8 border-t border-slate-900 text-[11px] text-slate-500 space-y-2 leading-relaxed">
+        {/* Disclaimer */}
+        <div className="pt-6 text-[11px] text-[#80868b] leading-relaxed flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
           <p>
-            <strong>Disclaimer:</strong> GAMP® is a registered trademark of ISPE (International Society for Pharmaceutical Engineering). This portal is an educational and change management advisory resource dedicated to modernizing software quality practices in regulated Life Sciences. Reference to regulatory guidance documents (FDA, EMA, PIC/S) does not constitute direct endorsement by those agencies.
+            GAMP® is a registered trademark of ISPE. VALI:DATA is an educational and change management blueprint for regulated Life Sciences.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-between pt-4 text-slate-500">
-            <span>© {new Date().getFullYear()} VALI:DATA Change Management Hub. All rights reserved.</span>
-            <span className="mt-2 sm:mt-0">Continuous Quality & Patient Safety First</span>
-          </div>
+          <span>© {new Date().getFullYear()} VALI:DATA. All rights reserved.</span>
         </div>
 
       </div>

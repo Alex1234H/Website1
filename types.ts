@@ -1,13 +1,9 @@
 export type SectionId = 
   | 'hero'
   | 'comparison'
-  | 'stakeholders'
   | 'pillars'
   | 'roadmap'
-  | 'assessment'
-  | 'roi'
-  | 'myths'
-  | 'contact';
+  | 'myths';
 
 export interface StakeholderPersona {
   id: 'qa' | 'it' | 'owner' | 'validation';

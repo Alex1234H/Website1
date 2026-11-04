@@ -3,44 +3,54 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>GAMP® 5 Data-Driven Validation | Life Sciences Change Management Hub</title>
-    <meta name="description" content="Change management blueprint for transitioning Life Sciences from paper-driven CSV binders to continuous, data-driven validation aligned with GAMP 5 2nd Edition and FDA CSA." />
+    <title>VALI:DATA — Data-Driven GAMP® 5 Validation</title>
+    <meta name="description" content="A clean, modern change management guide for transitioning Life Sciences from paper CSV to continuous, data-driven validation (GAMP 5 2nd Edition & FDA CSA)." />
+    
+    <!-- Google Fonts: Roboto & Google Sans style -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              brand: {
-                50: '#F0F9FF',
-                100: '#E0F2FE',
-                200: '#BAE6FD',
-                300: '#7DD3FC',
-                400: '#38BDF8',
-                500: '#0EA5E9',
-                600: '#0284C7',
-                700: '#0369A1',
-                800: '#075985',
-                900: '#0C4A6E',
-                950: '#082F49',
-              },
-              gxp: {
-                emerald: '#059669',
-                emeraldLight: '#ECFDF5',
-                emeraldBorder: '#A7F3D0',
-                amber: '#D97706',
-                amberLight: '#FFFBEB',
-                slate: '#0F172A',
-                slateMuted: '#334155',
-                surface: '#F8FAFC',
+              google: {
+                blue: '#1A73E8',
+                blueHover: '#1557B0',
+                blueSurface: '#E8F0FE',
+                green: '#1E8E3E',
+                greenSurface: '#E6F4EA',
+                yellow: '#F9AB00',
+                yellowSurface: '#FEF7E0',
+                red: '#D93025',
+                redSurface: '#FCE8E6',
+                grey: {
+                  50: '#F8F9FA',
+                  100: '#F1F3F4',
+                  200: '#E8EAED',
+                  300: '#DADCE0',
+                  400: '#BDC1C6',
+                  500: '#9AA0A6',
+                  600: '#80868B',
+                  700: '#5F6368',
+                  800: '#3C4043',
+                  900: '#202124',
+                }
               }
             },
             fontFamily: {
-              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
-              mono: ['"JetBrains Mono"', 'monospace'],
+              sans: ['"Google Sans"', 'Roboto', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+              body: ['Roboto', 'sans-serif'],
+              mono: ['"Roboto Mono"', 'monospace'],
+            },
+            boxShadow: {
+              'google': '0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
+              'google-hover': '0 1px 3px 0 rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)',
+              'google-card': '0 1px 3px 0 rgba(60,64,67,0.12), 0 1px 2px 0 rgba(60,64,67,0.24)',
+              'google-pop': '0 4px 12px 0 rgba(60,64,67,0.15)',
             }
           }
         }
@@ -48,7 +58,7 @@
     </script>
     <link rel="stylesheet" href="/index.css">
   </head>
-  <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
+  <body class="bg-white text-google-grey-900 font-sans antialiased selection:bg-google-blueSurface selection:text-google-blue">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>

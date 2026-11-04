@@ -4,38 +4,40 @@
 
 @layer base {
   body {
-    @apply antialiased text-slate-800 bg-slate-50;
+    @apply antialiased text-[#202124] bg-white;
+    font-family: 'Google Sans', Roboto, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+  
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Google Sans', sans-serif;
+    letter-spacing: -0.02em;
   }
 }
 
-/* Custom scrollbar */
+/* Google-style subtle scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f1f3f4;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #dadce0;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #bdc1c6;
 }
 
-/* Glassmorphism helpers */
-.glass-panel {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+/* Google button ripple feel */
+.btn-google-primary {
+  @apply bg-[#1a73e8] hover:bg-[#1557b0] text-white font-medium px-6 py-2.5 rounded-full transition-all duration-200 shadow-sm hover:shadow active:scale-[0.98] inline-flex items-center justify-center;
 }
 
-.glass-dark {
-  background: rgba(15, 23, 42, 0.90);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+.btn-google-secondary {
+  @apply bg-white hover:bg-[#f8f9fa] text-[#1a73e8] border border-[#dadce0] hover:border-[#bdc1c6] font-medium px-6 py-2.5 rounded-full transition-all duration-200 inline-flex items-center justify-center;
 }
