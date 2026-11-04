@@ -1,45 +1,54 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="en" class="scroll-smooth">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Systemische Beratung</title>
+    <title>GAMP® 5 Data-Driven Validation | Life Sciences Change Management Hub</title>
+    <meta name="description" content="Change management blueprint for transitioning Life Sciences from paper-driven CSV binders to continuous, data-driven validation aligned with GAMP 5 2nd Edition and FDA CSA." />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
         theme: {
           extend: {
             colors: {
-              primary: '#2A9D8F',
-              secondary: '#264653',
-              accent: '#E9C46A',
-              neutral: '#F4A261',
-              dark: '#1D3557',
-              light: '#F1FAEE',
+              brand: {
+                50: '#F0F9FF',
+                100: '#E0F2FE',
+                200: '#BAE6FD',
+                300: '#7DD3FC',
+                400: '#38BDF8',
+                500: '#0EA5E9',
+                600: '#0284C7',
+                700: '#0369A1',
+                800: '#075985',
+                900: '#0C4A6E',
+                950: '#082F49',
+              },
+              gxp: {
+                emerald: '#059669',
+                emeraldLight: '#ECFDF5',
+                emeraldBorder: '#A7F3D0',
+                amber: '#D97706',
+                amberLight: '#FFFBEB',
+                slate: '#0F172A',
+                slateMuted: '#334155',
+                surface: '#F8FAFC',
+              }
             },
             fontFamily: {
-              sans: ['Helvetica Neue', 'Arial', 'sans-serif'],
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+              mono: ['"JetBrains Mono"', 'monospace'],
             }
           }
         }
       }
     </script>
-  <script type="importmap">
-{
-  "imports": {
-    "firebase/": "https://aistudiocdn.com/firebase@^12.6.0/",
-    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.31.0",
-    "vite": "https://aistudiocdn.com/vite@^7.2.6",
-    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.1/",
-    "react/": "https://aistudiocdn.com/react@^19.2.1/",
-    "react": "https://aistudiocdn.com/react@^19.2.1",
-    "@vitejs/plugin-react": "https://aistudiocdn.com/@vitejs/plugin-react@^5.1.1"
-  }
-}
-</script>
-<link rel="stylesheet" href="/index.css">
-</head>
-  <body class="bg-gray-50 text-gray-800">
+    <link rel="stylesheet" href="/index.css">
+  </head>
+  <body class="bg-slate-50 text-slate-800 font-sans antialiased selection:bg-brand-500 selection:text-white">
     <div id="root"></div>
     <script type="module" src="/index.tsx"></script>
   </body>
